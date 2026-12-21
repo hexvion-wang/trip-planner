@@ -21,17 +21,32 @@ export function Setup({ onDemo }: { onDemo: () => void }) {
   )
 }
 
-export function Login({ repo }: { repo: Repo }) {
+export function Login({ repo, notice }: { repo: Repo; notice?: string | null }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<string | null>(null)
+  const [msg, setMsg] = useState<string | null>(notice ?? null)
+  const [info, setInfo] = useState<string | null>(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
+    setInfo(null)
     setMsg(await repo.signIn(email, password))
     setBusy(false)
+  }
+
+  async function forgot() {
+    if (!email.trim()) {
+      setMsg('先在上面填你的 Email，再按「忘記密碼」')
+      return
+    }
+    setBusy(true)
+    const err = await repo.sendPasswordReset(email)
+    setBusy(false)
+    setMsg(err)
+    // 不管這個 Email 有沒有帳號都顯示一樣的話，避免被拿來試探誰有帳號
+    if (!err) setInfo('如果這個 Email 有帳號，幾分鐘內會收到重設密碼的信。點信裡的連結回到這裡設定新密碼。')
   }
 
   return (
@@ -47,7 +62,48 @@ export function Login({ repo }: { repo: Repo }) {
           <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         {msg && <p className="error" role="alert">{msg}</p>}
-        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? '登入中…' : '登入'}</button>
+        {info && <p className="hint" role="status">{info}</p>}
+        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? '請稍候…' : '登入'}</button>
+        <button type="button" className="btn btn-ghost btn-block" disabled={busy} onClick={forgot}>忘記密碼</button>
+      </form>
+    </main>
+  )
+}
+
+/** 從邀請信或重設密碼信進來：先設定自己的密碼 */
+export function SetPassword({ repo, email, onDone }: { repo: Repo; email: string | null; onDone: () => void }) {
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (pw.length < 10) return setMsg('密碼至少要 10 個字元')
+    if (pw !== pw2) return setMsg('兩次輸入的密碼不一樣')
+    setBusy(true)
+    const err = await repo.setPassword(pw)
+    setBusy(false)
+    if (err) return setMsg(err)
+    onDone()
+  }
+
+  return (
+    <main className="center-page">
+      <form className="center-card glass stack" onSubmit={submit}>
+        <div className="icon-tile"><IconMapPin size={20} /></div>
+        <h1 className="title">設定密碼</h1>
+        <p className="muted small">之後用 {email ?? '這個 Email'} 和這組密碼登入。建議交給密碼管理器產生、保存。</p>
+        {/* 讓密碼管理器知道這組密碼屬於哪個帳號 */}
+        <input type="email" autoComplete="username" value={email ?? ''} readOnly hidden />
+        <Field label="新密碼（至少 10 個字元）">
+          <input type="password" required minLength={10} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        </Field>
+        <Field label="再輸入一次">
+          <input type="password" required autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+        </Field>
+        {msg && <p className="error" role="alert">{msg}</p>}
+        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? '設定中…' : '設定密碼並進入'}</button>
       </form>
     </main>
   )

@@ -7,10 +7,11 @@ import { getItem, setItem } from './lib/storage'
 import { supabase } from './lib/supabase'
 import { supabaseRepo } from './lib/supabaseRepo'
 import type { Trip } from './lib/types'
-import { Login, Setup, TripPicker } from './screens/Entry'
+import { Login, SetPassword, Setup, TripPicker } from './screens/Entry'
 import { TripApp } from './screens/TripApp'
 
 const LAST_TRIP = 'last-trip'
+const NEEDS_PW = 'needs-password'
 
 export default function App() {
   // 有設定 Supabase 就用正式資料庫；沒有設定（本機開發）才能選示範模式
@@ -35,10 +36,27 @@ function Signed({ repo }: { repo: Repo }) {
   const [trips, setTrips] = useState<Trip[] | null>(null)
   const [tripId, setTripId] = useState<string | null>(() => getItem(LAST_TRIP))
   const [loadErr, setLoadErr] = useState<string | null>(null)
+  // 從邀請信／重設密碼信進來，還沒設定密碼（重新整理也要記得）
+  const [needsPw, setNeedsPw] = useState(() => sessionStorage.getItem(NEEDS_PW) === '1')
+  const [linkErr, setLinkErr] = useState<string | null>(null)
 
   useEffect(() => {
-    void repo.getSession().then(setSession)
-    return repo.onAuthChange(setSession)
+    let alive = true
+    void repo.handleAuthLink().then(async (r) => {
+      if (!alive) return
+      if (r.needsPassword) {
+        sessionStorage.setItem(NEEDS_PW, '1')
+        setNeedsPw(true)
+      }
+      setLinkErr(r.error)
+      const s = await repo.getSession()
+      if (alive) setSession(s)
+    })
+    const off = repo.onAuthChange(setSession)
+    return () => {
+      alive = false
+      off()
+    }
   }, [repo])
 
   useEffect(() => {
@@ -55,7 +73,19 @@ function Signed({ repo }: { repo: Repo }) {
   }
 
   if (session === undefined) return null
-  if (!session) return <Login repo={repo} />
+  if (!session) return <Login repo={repo} notice={linkErr} />
+  if (needsPw) {
+    return (
+      <SetPassword
+        repo={repo}
+        email={session.email}
+        onDone={() => {
+          sessionStorage.removeItem(NEEDS_PW)
+          setNeedsPw(false)
+        }}
+      />
+    )
+  }
 
   // 有記住上次的旅程就直接打開（離線時也能用快取）
   if (tripId && (trips === null || trips.some((t) => t.id === tripId) || loadErr)) {
@@ -68,6 +98,7 @@ function Signed({ repo }: { repo: Repo }) {
         onSwitchTrip={() => pick(null)}
         onSignOut={async () => {
           clearAllCaches()
+          sessionStorage.removeItem(NEEDS_PW)
           pick(null)
           await repo.signOut()
           if (repo.kind === 'demo') {

@@ -16,6 +16,12 @@ export interface Repo {
   /** 成功回傳 null，失敗回傳給人看的錯誤訊息 */
   signIn(email: string, password: string): Promise<string | null>
   signOut(): Promise<void>
+  /** 處理邀請信／重設密碼信帶回來的網址：needsPassword＝要請使用者設定密碼；error＝給人看的錯誤 */
+  handleAuthLink(): Promise<{ needsPassword: boolean; error: string | null }>
+  /** 成功回傳 null，失敗回傳給人看的錯誤訊息 */
+  setPassword(password: string): Promise<string | null>
+  /** 寄重設密碼信。成功回傳 null，失敗回傳給人看的錯誤訊息 */
+  sendPasswordReset(email: string): Promise<string | null>
 
   listTrips(): Promise<Trip[]>
   createTrip(title: string, start: string, end: string, nickname: string): Promise<string>

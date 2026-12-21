@@ -23,6 +23,7 @@ npm test                     # 單元測試，加上用 PGlite 跑的資料庫�
 2. Authentication → Sign In / Providers：關閉「Allow new users to sign up」，只用後台的「Invite user」邀請成員。
 3. 在 GitHub repo 的 Settings → Secrets and variables → Actions → **Variables** 加上 `VITE_SUPABASE_URL`、`VITE_SUPABASE_ANON_KEY`（公開值，不是 Secrets）。
 4. Settings → Pages → Source 選 GitHub Actions。
+5. Supabase 的 Authentication → URL Configuration：**Site URL** 填網站網址（例如 `https://<帳號>.github.io/trip-planner/`），Redirect URLs 也加上同一個網址。邀請信和重設密碼信的連結會回到這裡，網站會請對方設定密碼。
 
 **絕對不要**把 service_role / secret key 放進網頁或這個 repo；程式偵測到會直接拒絕啟動。
 

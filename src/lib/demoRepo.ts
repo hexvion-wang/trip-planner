@@ -91,6 +91,9 @@ export function demoRepo(): Repo {
     onAuthChange() { return () => {} },
     async signIn() { return null },
     async signOut() {},
+    async handleAuthLink() { return { needsPassword: false, error: null } },
+    async setPassword() { return null },
+    async sendPasswordReset() { return '示範模式沒有帳號，不需要重設密碼' },
 
     async listTrips() {
       const mine = new Set(db.trip_members.filter((m) => m.user_id === ME).map((m) => m.trip_id))

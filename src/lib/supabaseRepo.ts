@@ -1,5 +1,6 @@
 // 正式版：資料存在 Supabase，權限由資料庫的 RLS 把關（見 supabase/migrations/001_init.sql）。
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { parseAuthLink } from './authLink'
 import { friendlyError, isNetworkFailure, OfflineError, type Repo, type Session, type TableName } from './repo'
 import type { Trip, TripBundle } from './types'
 
@@ -10,6 +11,8 @@ function fail(error: { message: string } | null): void {
   if (isNetworkFailure(error.message) || !navigator.onLine) throw new OfflineError()
   throw new Error(friendlyError(error.message))
 }
+
+let linkResult: Promise<{ needsPassword: boolean; error: string | null }> | null = null
 
 export function supabaseRepo(client: SupabaseClient): Repo {
   const toSession = (s: { user: { id: string; email?: string } } | null): Session | null =>
@@ -36,6 +39,36 @@ export function supabaseRepo(client: SupabaseClient): Repo {
 
     async signOut() {
       await client.auth.signOut()
+    },
+
+    handleAuthLink() {
+      // 網址只能讀一次（讀完就清掉），所以結果記起來，重複呼叫都拿同一個
+      linkResult ??= (async () => {
+        const link = parseAuthLink(location.hash)
+        if (!link) return { needsPassword: false, error: null }
+        // 先把 token 從網址列清掉，再登入
+        history.replaceState(null, '', location.pathname + location.search)
+        if (link.kind === 'error') return { needsPassword: false, error: link.message }
+        const { error } = await client.auth.setSession({ access_token: link.accessToken, refresh_token: link.refreshToken })
+        if (error) return { needsPassword: false, error: `連結無法使用：${friendlyError(error.message)}` }
+        return { needsPassword: link.needsPassword, error: null }
+      })()
+      return linkResult
+    },
+
+    async setPassword(password) {
+      const { error } = await client.auth.updateUser({ password })
+      if (!error) return null
+      if (/same.*password|different from the old/i.test(error.message)) return '新密碼不能和舊密碼一樣'
+      if (/weak|at least|characters/i.test(error.message)) return '密碼太簡單或太短，請換一組更長的'
+      return `設定失敗：${friendlyError(error.message)}`
+    },
+
+    async sendPasswordReset(email) {
+      const { error } = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname })
+      if (!error) return null
+      if (/rate limit|too many|seconds/i.test(error.message)) return '寄太多次了，請過一陣子再試'
+      return `寄送失敗：${friendlyError(error.message)}`
     },
 
     async listTrips() {
