@@ -7,7 +7,10 @@ import { useTrip, type TripState } from '../useTrip'
 import { Home } from './Home'
 import { Itinerary } from './Itinerary'
 import { More } from './More'
-import { Soon } from './Soon'
+import { Guide } from './Guide'
+import { Money } from './Money'
+import { Prep } from './Prep'
+import { Shop } from './Shop'
 
 /** 每個分頁都拿得到的東西 */
 export interface Ctx {
@@ -102,10 +105,10 @@ export function TripApp({ repo, tripId, session, onSwitchTrip, onSignOut }: {
 
       {tab === 'home' && <Home ctx={ctx} />}
       {tab === 'plan' && <Itinerary ctx={ctx} />}
-      {tab === 'guide' && <Soon title="攻略" what="候選景點、美食、逛街清單：營業時間、門票、官網、地圖，可以一鍵排進某一天。" />}
-      {tab === 'shop' && <Soon title="購物" what="想買的東西、數量、價格、誰要的，買了就勾掉；日圓自動換台幣。" />}
-      {tab === 'money' && <Soon title="記帳" what="誰付了什麼、幾個人分，最後算出誰該給誰多少（轉帳筆數最少）。" />}
-      {tab === 'prep' && <Soon title="準備" what="行李和待辦清單，分成大家共用和只有自己看得到的。" />}
+      {tab === 'guide' && <Guide ctx={ctx} />}
+      {tab === 'shop' && <Shop ctx={ctx} />}
+      {tab === 'money' && <Money ctx={ctx} />}
+      {tab === 'prep' && <Prep ctx={ctx} />}
       {tab === 'more' && <More ctx={ctx} onSwitchTrip={onSwitchTrip} onSignOut={onSignOut} />}
 
       <nav className="tabbar glass glass-strong glass-refract" aria-label="主選單">

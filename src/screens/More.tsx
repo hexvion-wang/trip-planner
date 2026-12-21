@@ -155,15 +155,17 @@ function NickSheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
 
 function TripSheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   const t = ctx.b.trip
-  const [f, setF] = useState({ title: t.title, start: t.start_date, end: t.end_date })
+  const [f, setF] = useState({ title: t.title, start: t.start_date, end: t.end_date, rate: t.jpy_rate?.toString() ?? '' })
   const [err, setErr] = useState<string | null>(null)
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (f.end < f.start) return setErr('回程日不能早於出發日')
+    const rate = f.rate.trim() === '' ? null : Number(f.rate)
+    if (rate != null && !(rate > 0 && rate < 1000)) return setErr('匯率要是大於 0 的數字，例如 0.21')
     const outside = ctx.b.stops.filter((s) => s.day < f.start || s.day > f.end).length
     if (outside && !confirm(`有 ${outside} 站的日期會落在新日期範圍外，行程頁就看不到它們（資料不會刪掉）。確定嗎？`)) return
     try {
-      await ctx.mutate(() => ctx.repo.updateTrip(t.id, { title: f.title.trim(), start_date: f.start, end_date: f.end }))
+      await ctx.mutate(() => ctx.repo.updateTrip(t.id, { title: f.title.trim(), start_date: f.start, end_date: f.end, jpy_rate: rate }))
       onClose()
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
@@ -177,6 +179,7 @@ function TripSheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
           <Field label="出發日"><input type="date" required value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></Field>
           <Field label="回程日"><input type="date" required value={f.end} min={f.start} onChange={(e) => setF({ ...f, end: e.target.value })} /></Field>
         </div>
+        <Field label={`日圓匯率（1 日圓 ＝ 多少 ${t.base_currency}）`} hint="記帳和購物用來換算，例如 0.21。出發前換好錢再照實際匯率改。"><input type="number" min={0} step="any" inputMode="decimal" placeholder="0.21" value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} /></Field>
         {err && <p className="error">{err}</p>}
         <button className="btn btn-primary">儲存</button>
       </form>

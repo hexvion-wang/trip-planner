@@ -8,13 +8,13 @@ import type { Row, TableName } from '../lib/repo'
 import type { Flight, Stay, Stop, StopCategory, TransportMode } from '../lib/types'
 import type { Ctx } from './TripApp'
 
-const blank = (s: string) => (s.trim() === '' ? null : s.trim())
+export const blank = (s: string) => (s.trim() === '' ? null : s.trim())
 const numOrNull = (s: string) => (s.trim() === '' ? null : Number(s))
-const coordText = (lat?: number | null, lng?: number | null) => (lat != null && lng != null ? `${lat}, ${lng}` : '')
+export const coordText = (lat?: number | null, lng?: number | null) => (lat != null && lng != null ? `${lat}, ${lng}` : '')
 const NO_IDS = '不要填訂房／訂票編號、取票序號或護照號碼。'
 
 /** 共用的存檔／刪除邏輯 */
-function useSave(ctx: Ctx, table: TableName, id: string | undefined, onDone: () => void) {
+export function useSave(ctx: Ctx, table: TableName, id: string | undefined, onDone: () => void) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const run = async (fn: () => Promise<unknown>) => {
@@ -37,7 +37,7 @@ function useSave(ctx: Ctx, table: TableName, id: string | undefined, onDone: () 
   }
 }
 
-function Footer({ busy, err, onDelete, readOnly }: { busy: boolean; err: string | null; onDelete?: () => void; readOnly: boolean }) {
+export function Footer({ busy, err, onDelete, readOnly }: { busy: boolean; err: string | null; onDelete?: () => void; readOnly: boolean }) {
   return (
     <>
       {err && <p className="error" role="alert">{err}</p>}
@@ -54,7 +54,7 @@ function Footer({ busy, err, onDelete, readOnly }: { busy: boolean; err: string 
   )
 }
 
-function CoordField({ value, onChange }: { value: string; onChange: (v: string) => void }): ReactNode {
+export function CoordField({ value, onChange }: { value: string; onChange: (v: string) => void }): ReactNode {
   const bad = value.trim() !== '' && !parseCoords(value)
   return (
     <Field label="座標（選填）" hint="在 Google 地圖長按地點會出現座標，複製貼在這裡；也可以直接貼地圖網址。有座標的導航最準。">

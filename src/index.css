@@ -160,6 +160,40 @@ a { color: inherit; }
 
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-micro); background: var(--accent-soft); color: var(--text-1); }
 .chip.warn { background: rgb(255 207 122 / 0.14); color: var(--warn); }
+.chip.ok { background: rgb(134 239 172 / 0.14); color: #a7f3c4; }
+button.chip { border: 0; cursor: pointer; }
+button.chip[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- 清單（記帳、購物、準備） ---------- */
+.list { border-radius: var(--r-lg); padding: 4px 14px; }
+.list-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; min-width: 0; }
+.list-row + .list-row { border-top: 1px solid rgb(255 255 255 / 0.07); }
+.list-main { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.list-title { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.list-sub { font-size: var(--fs-small); color: var(--text-2); overflow-wrap: anywhere; }
+.list-amt { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.list-amt b { display: block; font-size: 15px; }
+.list-amt span { font-size: var(--fs-micro); color: var(--text-2); }
+.is-done .list-title { text-decoration: line-through; color: var(--text-3); font-weight: 500; }
+.group-title { font-size: var(--fs-small); color: var(--text-2); margin: 18px 4px 8px; display: flex; align-items: center; gap: 8px; }
+.check {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / 0.35); background: transparent;
+  color: var(--on-accent); display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.check[aria-pressed='true'] { background: var(--accent); border-color: transparent; }
+.check:disabled { opacity: 0.4; cursor: default; }
+.quick-add { display: flex; gap: 8px; }
+.quick-add input {
+  flex: 1; min-width: 0; min-height: 44px; border-radius: var(--r-md); border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.06); color: var(--text-1); padding: 0 14px; font: inherit;
+}
+.search { width: 100%; min-height: 44px; border-radius: var(--r-pill); border: 1px solid rgb(255 255 255 / 0.14); background: rgb(255 255 255 / 0.06); color: var(--text-1); padding: 0 16px; font: inherit; }
+.check-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.check-grid label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-pill); background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.12); font-size: 14px; cursor: pointer; }
+.place-meta { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: var(--fs-small); color: var(--text-2); margin-top: 8px; }
+.place-meta dt { color: var(--text-3); }
+.place-meta dd { margin: 0; overflow-wrap: anywhere; }
 
 /* ---------- 下方分頁列 ---------- */
 .tabbar {

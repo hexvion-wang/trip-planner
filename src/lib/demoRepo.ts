@@ -60,13 +60,24 @@ function seed(): Db {
       { id: id(), trip_id: tripId, direction: 'outbound', airline: '範例航空', flight_no: 'XX 123', from_airport: 'TPE', to_airport: 'KIX', depart_date: s, depart_time: '09:20', arrive_date: s, arrive_time: '13:00', baggage: '託運 23 kg', note: null },
       { id: id(), trip_id: tripId, direction: 'return', airline: '範例航空', flight_no: 'XX 124', from_airport: 'KIX', to_airport: 'TPE', depart_date: d(4), depart_time: '15:00', arrive_date: d(4), arrive_time: '17:00', baggage: '託運 23 kg', note: null },
     ],
-    expenses: [],
+    expenses: [
+      { id: id(), trip_id: tripId, paid_by: ME, amount: 3200, currency: 'JPY', rate: 0.21, split_with: [ME, 'demo-b', 'demo-c', 'demo-d'], owner_id: null, category: '餐飲', spent_on: s, note: '章魚燒（範例）' },
+      { id: id(), trip_id: tripId, paid_by: 'demo-b', amount: 1800, currency: 'JPY', rate: 0.21, split_with: [ME, 'demo-b'], owner_id: null, category: '交通', spent_on: s, note: '南海電鐵（範例）' },
+      { id: id(), trip_id: tripId, paid_by: ME, amount: 900, currency: 'JPY', rate: 0.21, split_with: [ME], owner_id: ME, category: '購物', spent_on: s, note: '自己買的零食（範例）' },
+    ],
     checklist_items: [
       { id: id(), trip_id: tripId, kind: 'todo', title: '填 Visit Japan Web', owner_id: null, assignee: null, done: false, position: 0 },
-      { id: id(), trip_id: tripId, kind: 'todo', title: '買 USJ 快速通關', owner_id: null, assignee: null, done: false, position: 1 },
+      { id: id(), trip_id: tripId, kind: 'todo', title: '買 USJ 快速通關', owner_id: null, assignee: 'demo-b', done: false, position: 1 },
+      { id: id(), trip_id: tripId, kind: 'packing', title: '延長線', owner_id: null, assignee: ME, done: false, position: 2 },
     ],
-    places: [],
-    shopping_items: [],
+    places: [
+      { id: id(), trip_id: tripId, name: '東大寺', category: 'spot', region: '奈良', address: null, lat: 34.689, lng: 135.8398, hours: '7:30–17:30（範例，出發前再查）', price: '大人 ¥800（範例）', stay_hint: '90 分', url: null, note: null, favorite: true },
+      { id: id(), trip_id: tripId, name: '通天閣', category: 'spot', region: '大阪', address: null, lat: 34.6525, lng: 135.5063, hours: null, price: null, stay_hint: '1 小時', url: null, note: '新世界一帶可以順便吃串炸', favorite: false },
+      { id: id(), trip_id: tripId, name: '黑門市場', category: 'food', region: '大阪', address: null, lat: 34.6655, lng: 135.5065, hours: null, price: null, stay_hint: null, url: null, note: null, favorite: false },
+    ],
+    shopping_items: [
+      { id: id(), trip_id: tripId, name: '眼藥水（範例）', qty: 2, price: 600, currency: 'JPY', owner_id: ME, where_to: '藥妝店', bought: false, note: null },
+    ],
   }
 }
 
