@@ -19,7 +19,7 @@ npm test                     # 單元測試，加上用 PGlite 跑的資料庫�
 
 ## 第一次設定
 
-1. 在 Supabase 建立專案，到 SQL Editor 貼上 `supabase/migrations/001_init.sql` 執行一次。
+1. 在 Supabase 建立專案，到 SQL Editor **依序**貼上 `supabase/migrations/` 裡的每個檔案（001、002…）各執行一次。
 2. Authentication → Sign In / Providers：關閉「Allow new users to sign up」，只用後台的「Invite user」邀請成員。
 3. 在 GitHub repo 的 Settings → Secrets and variables → Actions → **Variables** 加上 `VITE_SUPABASE_URL`、`VITE_SUPABASE_ANON_KEY`（公開值，不是 Secrets）。
 4. Settings → Pages → Source 選 GitHub Actions。

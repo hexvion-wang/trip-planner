@@ -4,7 +4,9 @@ import { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-const MIGRATION = readFileSync(new URL('./migrations/001_init.sql', import.meta.url), 'utf8')
+const MIGRATIONS = ['001_init.sql', '002_private_shopping_expenses.sql'].map((f) =>
+  readFileSync(new URL(`./migrations/${f}`, import.meta.url), 'utf8'),
+)
 
 // 模擬 Supabase 環境：auth.users、auth.uid()、anon／authenticated 角色、Realtime publication。
 // autoGrant：建專案時有沒有勾「Grant API access to new tables automatically」，兩種都要測。
@@ -52,7 +54,7 @@ describe.each([
 beforeAll(async () => {
   db = new PGlite()
   await db.exec(supabaseStub(autoGrant))
-  await db.exec(MIGRATION)
+  for (const m of MIGRATIONS) await db.exec(m)
   await db.exec(`insert into auth.users values
     ('${U.me}', 'me@example.test'), ('${U.b}', 'b@example.test'),
     ('${U.c}', 'c@example.test'), ('${U.stranger}', 'stranger@example.test');`)
@@ -187,6 +189,52 @@ describe('RLS：記帳與個人清單', () => {
   it('修改時自動記下是誰改的', async () => {
     const r = await as(U.c, () => rows(`update public.stops set note = '早點去排隊' where trip_id = $1 returning updated_by`, [tripId]))
     expect(r).toEqual([{ updated_by: U.c }])
+  })
+})
+
+describe('RLS：購物只有自己、記帳分大家和自己', () => {
+  it('購物清單只有新增的人看得到', async () => {
+    await as(U.me, () => rows(`insert into public.shopping_items (trip_id, name) values ($1, '合利他命')`, [tripId]))
+    expect(await as(U.me, () => count(`select * from public.shopping_items`))).toBe(1)
+    expect(await as(U.b, () => count(`select * from public.shopping_items`))).toBe(0)
+  })
+
+  it('不能替別人新增購物項目，也改不到別人的', async () => {
+    await as(U.b, async () => {
+      await expect(rows(`insert into public.shopping_items (trip_id, name, owner_id) values ($1, 'x', $2)`, [tripId, U.me])).rejects.toThrow(/row-level security/)
+      expect(await count(`update public.shopping_items set bought = true returning id`)).toBe(0)
+      expect(await count(`delete from public.shopping_items returning id`)).toBe(0)
+    })
+  })
+
+  it('非成員連自己的購物項目都不能建在別人的旅程', async () => {
+    await as(U.stranger, async () => {
+      await expect(rows(`insert into public.shopping_items (trip_id, name) values ($1, 'x')`, [tripId])).rejects.toThrow(/row-level security/)
+    })
+  })
+
+  it('自己的花費只有自己看得到；大家的分帳大家都看得到', async () => {
+    await as(U.me, () => rows(`insert into public.expenses (trip_id, paid_by, amount, split_with, owner_id) values ($1, $2, 500, $3, $2)`, [tripId, U.me, [U.me]]))
+    expect(await as(U.me, () => count(`select * from public.expenses`))).toBe(2)
+    expect(await as(U.b, () => count(`select * from public.expenses`))).toBe(1)
+    expect(await as(U.b, () => count(`select * from public.expenses where owner_id is not null`))).toBe(0)
+  })
+
+  it('自己的花費只能自己付、只算自己', async () => {
+    await as(U.me, async () => {
+      await expect(rows(`insert into public.expenses (trip_id, paid_by, amount, split_with, owner_id) values ($1, $2, 100, $3, $2)`, [tripId, U.me, [U.me, U.b]])).rejects.toThrow(/row-level security/)
+      await expect(rows(`insert into public.expenses (trip_id, paid_by, amount, split_with, owner_id) values ($1, $2, 100, $3, $4)`, [tripId, U.b, [U.b], U.me])).rejects.toThrow(/row-level security/)
+    })
+    await as(U.b, async () => {
+      await expect(rows(`insert into public.expenses (trip_id, paid_by, amount, split_with, owner_id) values ($1, $2, 100, $3, $2)`, [tripId, U.me, [U.me]])).rejects.toThrow(/row-level security/)
+    })
+  })
+
+  it('別人改不到、刪不到我自己的花費', async () => {
+    await as(U.b, async () => {
+      expect(await count(`update public.expenses set note = 'x' where owner_id is not null returning id`)).toBe(0)
+      expect(await count(`delete from public.expenses where owner_id = $1 returning id`, [U.me])).toBe(0)
+    })
   })
 })
 })

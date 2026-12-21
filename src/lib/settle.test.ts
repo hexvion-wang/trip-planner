@@ -4,7 +4,7 @@ import type { Expense } from './types'
 
 let seq = 0
 function exp(paid_by: string, amount: number, split_with: string[], currency = 'TWD', rate = 1): Expense {
-  return { id: `e${seq++}`, trip_id: 't', paid_by, amount, currency, rate, split_with, category: null, spent_on: null, note: null }
+  return { id: `e${seq++}`, trip_id: 't', paid_by, amount, currency, rate, split_with, owner_id: null, category: null, spent_on: null, note: null }
 }
 
 const sumNet = (bs: { net: number }[]) => bs.reduce((s, b) => s + b.net, 0)
@@ -41,6 +41,10 @@ describe('每人淨額', () => {
   it('分攤名單重複不會算兩次', () => {
     const bs = balances([exp('A', 100, ['B', 'B'])])
     expect(bs.find((b) => b.userId === 'B')?.net).toBe(-10000)
+  })
+  it('自己的花費不算進分帳', () => {
+    const bs = balances([exp('A', 4000, ['A', 'B']), { ...exp('A', 9999, ['A']), owner_id: 'A' }])
+    expect(bs.find((b) => b.userId === 'A')?.paid).toBe(400000)
   })
   it('除不盡時加總仍然是 0', () => {
     const bs = balances([exp('A', 1000, ['A', 'B', 'C'], 'JPY', 0.2137), exp('C', 77.7, ['A', 'B', 'C', 'D'])])

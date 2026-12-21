@@ -107,7 +107,8 @@ export interface ShoppingItem {
   qty: number
   price: number | null
   currency: string
-  wanted_by: string | null
+  /** 誰的購物清單：只有本人看得到 */
+  owner_id: string
   where_to: string | null
   bought: boolean
   note: string | null
@@ -135,6 +136,8 @@ export interface Expense {
   /** 1 單位 currency = 多少旅程的 base_currency */
   rate: number
   split_with: string[]
+  /** 有值＝自己的花費（只有本人看得到、不算分帳）；null＝大家的分帳 */
+  owner_id: string | null
   category: string | null
   spent_on: IsoDate | null
   note: string | null

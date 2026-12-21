@@ -43,6 +43,7 @@ export function balances(expenses: Expense[]): Balance[] {
     return b
   }
   for (const e of expenses) {
+    if (e.owner_id) continue // 自己的花費不算進分帳
     const people = [...new Set(e.split_with)].sort() // 固定順序，餘數分配才穩定
     if (people.length === 0) continue
     const total = expenseInBase(e)
