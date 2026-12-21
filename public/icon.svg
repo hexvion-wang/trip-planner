@@ -1,7 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#07070a"/>
-  <circle cx="176" cy="160" r="120" fill="#ff7a3c" opacity=".55"/>
-  <circle cx="356" cy="340" r="140" fill="#5a7dff" opacity=".45"/>
-  <rect x="96" y="96" width="320" height="320" rx="80" fill="#ffffff" fill-opacity=".12" stroke="#ffffff" stroke-opacity=".45" stroke-width="6"/>
-  <path d="M256 168c-40 0-72 31-72 70 0 52 72 118 72 118s72-66 72-118c0-39-32-70-72-70zm0 98a28 28 0 1 1 0-56 28 28 0 0 1 0 56z" fill="#ffffff"/>
+  <!-- 瀏覽器分頁小圖示：和 icon-full.svg 同一個圖，加圓角 -->
+  <defs>
+    <clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#23262d"/><stop offset="1" stop-color="#07070a"/>
+    </linearGradient>
+    <linearGradient id="w1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c3c8d0"/>
+    </linearGradient>
+    <linearGradient id="w2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9aa0a9"/><stop offset="1" stop-color="#5d626b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="65%" cy="35%" r="55%">
+      <stop offset="0" stop-color="#e6e9ee" stop-opacity=".22"/><stop offset="1" stop-color="#e6e9ee" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#r)">
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <path d="M96 392 C 150 300, 210 330, 240 286" fill="none" stroke="#d5d9e0" stroke-opacity=".5" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 24"/>
+  <path d="M410 120 L 150 236 L 250 268 Z" fill="url(#w1)"/>
+  <path d="M410 120 L 250 268 L 286 372 Z" fill="url(#w1)"/>
+  <path d="M410 120 L 250 268 L 262 312 Z" fill="url(#w2)"/>
+  </g>
 </svg>
