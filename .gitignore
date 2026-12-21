@@ -1,0 +1,17 @@
+node_modules
+dist
+dev-dist
+*.log
+*.tsbuildinfo
+
+# 連線設定與金鑰：只放本機
+.env
+.env.*
+!.env.example
+
+# Claude Code 的本機設定（可能有本機路徑、權限）
+.claude/settings.local.json
+
+# 行程資料（匯入用 JSON、匯出備份）只放本機，不進公開 repo
+data/
+*.trip.json
