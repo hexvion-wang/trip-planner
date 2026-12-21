@@ -6,8 +6,9 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 const MIGRATION = readFileSync(new URL('./migrations/001_init.sql', import.meta.url), 'utf8')
 
-// 模擬 Supabase 環境：auth.users、auth.uid()、anon／authenticated 角色、Realtime publication
-const SUPABASE_STUB = `
+// 模擬 Supabase 環境：auth.users、auth.uid()、anon／authenticated 角色、Realtime publication。
+// autoGrant：建專案時有沒有勾「Grant API access to new tables automatically」，兩種都要測。
+const supabaseStub = (autoGrant: boolean) => `
   create role anon nologin;
   create role authenticated nologin;
   create schema auth;
@@ -17,7 +18,7 @@ const SUPABASE_STUB = `
   grant usage on schema auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
   grant usage on schema public to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
+  ${autoGrant ? 'alter default privileges in schema public grant all on tables to anon, authenticated;' : ''}
   alter default privileges in schema public grant execute on functions to anon, authenticated;
   create publication supabase_realtime;
 `
@@ -44,9 +45,13 @@ async function as<T>(user: string | null, fn: () => Promise<T>): Promise<T> {
 const rows = async (sql: string, params: unknown[] = []) => (await db.query(sql, params)).rows
 const count = async (sql: string, params: unknown[] = []) => (await rows(sql, params)).length
 
+describe.each([
+  ['自動開放新資料表', true],
+  ['不自動開放新資料表', false],
+])('Supabase 建專案時選「%s」', (_label, autoGrant) => {
 beforeAll(async () => {
   db = new PGlite()
-  await db.exec(SUPABASE_STUB)
+  await db.exec(supabaseStub(autoGrant))
   await db.exec(MIGRATION)
   await db.exec(`insert into auth.users values
     ('${U.me}', 'me@example.test'), ('${U.b}', 'b@example.test'),
@@ -90,10 +95,10 @@ describe('RLS：只有旅程成員看得到', () => {
     })
   })
 
-  it('沒登入（anon）：每張表都是空的', async () => {
+  it('沒登入（anon）：每張表都沒有權限', async () => {
     await as(null, async () => {
-      for (const t of ['trips', 'trip_members', 'stops', 'stays', 'expenses']) {
-        expect(await count(`select * from public.${t}`), t).toBe(0)
+      for (const t of ['trips', 'trip_members', 'stops', 'stays', 'flights', 'expenses', 'checklist_items', 'places', 'shopping_items']) {
+        await expect(rows(`select * from public.${t}`), t).rejects.toThrow(/permission denied/)
       }
     })
   })
@@ -122,7 +127,7 @@ describe('RLS：不能寫進別人的旅程', () => {
 
   it('非成員不能把自己加進旅程', async () => {
     await as(U.stranger, async () => {
-      await expect(rows(`insert into public.trip_members (trip_id, user_id, nickname) values ($1, $2, '亂入')`, [tripId, U.stranger])).rejects.toThrow(/row-level security/)
+      await expect(rows(`insert into public.trip_members (trip_id, user_id, nickname) values ($1, $2, '亂入')`, [tripId, U.stranger])).rejects.toThrow(/permission denied/)
       await expect(rows(`select public.add_trip_member($1, 'stranger@example.test', '亂入')`, [tripId])).rejects.toThrow('只有旅程擁有者')
     })
   })
@@ -183,4 +188,5 @@ describe('RLS：記帳與個人清單', () => {
     const r = await as(U.c, () => rows(`update public.stops set note = '早點去排隊' where trip_id = $1 returning updated_by`, [tripId]))
     expect(r).toEqual([{ updated_by: U.c }])
   })
+})
 })

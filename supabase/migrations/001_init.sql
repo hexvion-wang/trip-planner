@@ -234,6 +234,16 @@ alter table public.checklist_items enable row level security;
 alter table public.places          enable row level security;
 alter table public.shopping_items  enable row level security;
 
+-- 資料表權限：只開給登入的人，未登入（anon）什麼都不給；能碰到哪幾筆，再由下面的 RLS 規則決定。
+-- 新版 Supabase 建專案時可以選擇「不自動開放新資料表」，所以這裡明確寫出來，兩種設定都能用。
+revoke all on public.trips, public.trip_members, public.stops, public.stays, public.flights,
+  public.expenses, public.checklist_items, public.places, public.shopping_items from anon, authenticated;
+-- 旅程和成員只能透過 create_trip()／add_trip_member() 新增，所以不給 insert
+grant select, update, delete on public.trips to authenticated;
+grant select, delete on public.trip_members to authenticated;
+grant select, insert, update, delete on public.stops, public.stays, public.flights,
+  public.expenses, public.checklist_items, public.places, public.shopping_items to authenticated;
+
 -- 旅程：成員可讀；只有擁有者能改、刪。新增只能用 create_trip()。
 create policy "members read trips" on public.trips for select to authenticated using (public.is_trip_member(id));
 create policy "owner updates trips" on public.trips for update to authenticated using (public.is_trip_owner(id)) with check (public.is_trip_owner(id));
