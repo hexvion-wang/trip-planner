@@ -114,7 +114,9 @@ function Signed({ repo }: { repo: Repo }) {
     <TripPicker
       repo={repo}
       trips={trips}
+      email={session.email}
       onPick={pick}
+      onRefresh={() => repo.listTrips().then(setTrips, (e: Error) => setLoadErr(e.message))}
       onCreated={(id) => {
         void repo.listTrips().then((ts) => {
           setTrips(ts)

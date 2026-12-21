@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { IconMapPin, IconPlus, IconSparkles } from '@tabler/icons-react'
+import { IconMapPin, IconPlus, IconRefresh, IconSparkles } from '@tabler/icons-react'
 import { Field } from '../components/ui'
 import { addDays, nowIn } from '../lib/dates'
 import type { Repo } from '../lib/repo'
@@ -110,8 +110,47 @@ export function SetPassword({ repo, email, onDone }: { repo: Repo; email: string
 }
 
 /** 選旅程或建立新旅程 */
-export function TripPicker({ repo, trips, onPick, onCreated }: { repo: Repo; trips: Trip[]; onPick: (id: string) => void; onCreated: (id: string) => void }) {
-  const [creating, setCreating] = useState(trips.length === 0)
+export function TripPicker({ repo, trips, email, onPick, onCreated, onRefresh }: {
+  repo: Repo
+  trips: Trip[]
+  email: string | null
+  onPick: (id: string) => void
+  onCreated: (id: string) => void
+  onRefresh: () => Promise<void>
+}) {
+  const [creating, setCreating] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [checked, setChecked] = useState(false)
+
+  async function refresh() {
+    setRefreshing(true)
+    await onRefresh()
+    setRefreshing(false)
+    setChecked(true)
+  }
+
+  // 旅伴第一次進來：通常是要等擁有者把自己加進旅程，不是要自己建一趟
+  if (trips.length === 0 && !creating) {
+    return (
+      <main className="center-page">
+        <section className="center-card glass stack">
+          <div className="icon-tile"><IconMapPin size={20} /></div>
+          <h1 className="title">還沒加入任何旅程</h1>
+          <p className="muted small">
+            請旅程的擁有者到「更多 → 成員」，用你的 Email{email && <>（<b>{email}</b>）</>}把你加進去，加好後按下面的「重新整理」。
+          </p>
+          {checked && !refreshing && <p className="hint" role="status">還沒有被加進旅程，晚點再試一次。</p>}
+          <button className="btn btn-primary btn-block" disabled={refreshing} onClick={refresh}>
+            <IconRefresh size={18} />{refreshing ? '查詢中…' : '重新整理'}
+          </button>
+          <button className="btn btn-ghost btn-block" onClick={() => setCreating(true)}>
+            <IconPlus size={18} />我要自己建立一趟新旅程
+          </button>
+        </section>
+      </main>
+    )
+  }
+
   return (
     <main className="page">
       <div className="page-head">
@@ -122,7 +161,7 @@ export function TripPicker({ repo, trips, onPick, onCreated }: { repo: Repo; tri
         {!creating && <button className="icon-btn" onClick={() => setCreating(true)} aria-label="建立旅程"><IconPlus size={20} /></button>}
       </div>
       <div className="stack">
-        {creating && <CreateTrip repo={repo} onCreated={onCreated} onCancel={trips.length ? () => setCreating(false) : undefined} />}
+        {creating && <CreateTrip repo={repo} onCreated={onCreated} onCancel={() => setCreating(false)} />}
         {trips.map((t) => (
           <button key={t.id} className="card glass row" style={{ textAlign: 'left', cursor: 'pointer' }} onClick={() => onPick(t.id)}>
             <div className="icon-tile"><IconMapPin size={18} /></div>
