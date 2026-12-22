@@ -210,6 +210,84 @@ button.chip[aria-pressed='true'] { background: var(--accent); color: var(--on-ac
 .place-meta dt { color: var(--text-3); }
 .place-meta dd { margin: 0; overflow-wrap: anywhere; }
 
+/* ---------- 快速記帳：右下角會彈開的圓鈕 ----------
+   只動 transform、opacity、clip-path。--w 是打開後的寬度、--lift 是要往上移多少（避開鍵盤），由 QuickAdd.tsx 給 */
+:root { --spring: cubic-bezier(0.3, 1.35, 0.5, 1); }
+@supports (transition-timing-function: linear(0, 1)) {
+  /* 彈簧 response 0.45、damping 0.55，取 30 個點；最多超過 12.6% */
+  :root { --spring: linear(0, 0.0308, 0.1108, 0.2231, 0.353, 0.4886, 0.6203, 0.7416, 0.8478, 0.9364, 1.0067, 1.0591, 1.095, 1.1163, 1.1255, 1.125, 1.1173, 1.1047, 1.089, 1.072, 1.055, 1.0391, 1.0248, 1.0126, 1.0027, 0.9951, 0.9897, 0.9863, 0.9845, 0.9841, 1); }
+}
+.page.has-fab { padding-bottom: 84px; } /* 清單最後一筆不會被圓鈕蓋住 */
+.qa {
+  --dx: calc(var(--w) - 56px);
+  position: fixed; z-index: 30; width: 56px; height: 56px;
+  right: max(16px, calc((100vw - 560px) / 2 + 16px)); bottom: calc(var(--safe-b) + var(--tabbar-h) + 24px);
+  transform: translateY(calc(var(--lift) * -1)); transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+.qa-scrim { position: fixed; inset: 0; z-index: 29; background: rgb(7 7 10 / 0.66); opacity: 0; pointer-events: none; touch-action: none; transition: opacity 0.22s ease; }
+.qa-scrim[data-open='true'] { opacity: 1; pointer-events: auto; }
+/* 玻璃幾乎全透明，背後放一小塊銀藍光才看得出質感 */
+.qa-glow { position: absolute; right: -14px; bottom: -14px; width: 96px; height: 84px; pointer-events: none; background: radial-gradient(closest-side, rgb(165 188 245 / 0.42), transparent); }
+/* 比打開後再寬 15%，彈過頭時才有東西可以露出來；露多少由 clip-path 決定 */
+.qa-surface {
+  position: absolute; right: 0; bottom: 0; height: 56px; width: calc(var(--w) + var(--dx) * 0.15); pointer-events: none;
+  background: linear-gradient(rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
+  -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%);
+  clip-path: inset(0 0 0 calc(100% - 56px) round 28px); transition: clip-path 0.3s cubic-bezier(0.3, 0, 0.15, 1);
+}
+.qa[data-open='true'] .qa-surface { clip-path: inset(0 0 0 calc(100% - var(--w)) round 28px); transition: clip-path 0.56s var(--spring); }
+/* 亮邊拆成四個角＋上下兩條線：角只移動、線只拉長，圓角和粗細就不會變形 */
+.qa-rim { pointer-events: none; }
+.qa-rim i { position: absolute; right: 0; bottom: 0; width: 28px; height: 28px; transition: transform 0.3s cubic-bezier(0.3, 0, 0.15, 1); }
+.qa[data-open='true'] .qa-rim i { transition: transform 0.56s var(--spring); }
+.qa-rim .tl { --at: 100% 100%; transform: translate(-28px, -28px); }
+.qa-rim .tr { --at: 0 100%; transform: translate(0, -28px); }
+.qa-rim .bl { --at: 100% 0; transform: translate(-28px, 0); }
+.qa-rim .br { --at: 0 0; }
+.qa-rim .tl, .qa-rim .tr, .qa-rim .bl, .qa-rim .br { background: radial-gradient(circle at var(--at), transparent 26.4px, #fff 27px, #fff 27.6px, transparent 28.2px); }
+.qa-rim .tl, .qa-rim .tr { -webkit-mask: linear-gradient(rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.24)); mask: linear-gradient(rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.24)); }
+.qa-rim .bl, .qa-rim .br { opacity: 0.24; }
+.qa-rim .t, .qa-rim .b { right: 28px; width: var(--dx); height: 1px; transform-origin: 100% 50%; }
+.qa-rim .t { background: rgb(255 255 255 / 0.78); transform: translateY(-55px) scaleX(0); }
+.qa-rim .b { background: rgb(255 255 255 / 0.24); transform: scaleX(0); }
+.qa[data-open='true'] .tl { transform: translate(calc(28px - var(--w)), -28px); }
+.qa[data-open='true'] .bl { transform: translate(calc(28px - var(--w)), 0); }
+.qa[data-open='true'] .t { transform: translateY(-55px) scaleX(1); }
+.qa[data-open='true'] .b { transform: scaleX(1); }
+
+.qa-fab { position: absolute; inset: 0; border: 0; border-radius: 50%; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; transition: opacity 0.15s ease 0.12s; }
+.qa-fab:disabled { opacity: 0.4; cursor: default; }
+.qa[data-open='true'] .qa-fab { opacity: 0; pointer-events: none; transition: opacity 0.1s ease; }
+.qa-dot { position: absolute; top: 10px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); } /* 還有一筆沒存完 */
+.qa-in { position: absolute; right: 0; bottom: 0; width: var(--w); height: 56px; opacity: 0; pointer-events: none; transition: opacity 0.1s ease; }
+.qa[data-open='true'] .qa-in { opacity: 1; pointer-events: auto; transition: opacity 0.22s ease 0.13s; }
+.qa-bar { height: 100%; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 18px; }
+.qa-amt { flex: 1; min-width: 0; height: 44px; border: 0; background: none; outline: none; padding: 0; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; caret-color: #a9bcf5; }
+.qa-amt::placeholder { color: rgb(255 255 255 / 0.5); font-weight: 500; }
+.qa-cur { display: flex; border-radius: 22px; background: rgb(255 255 255 / 0.07); }
+.qa-cur button { min-width: 44px; height: 44px; padding: 0 8px; border: 0; border-radius: 22px; background: none; color: var(--text-2); font-size: 14px; cursor: pointer; }
+.qa-cur button[aria-pressed='true'] { background: rgb(255 255 255 / 0.2); color: var(--text-1); font-weight: 600; }
+.qa-ok { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); cursor: pointer; transition: opacity 0.15s ease; }
+.qa-ok:disabled { opacity: 0.35; cursor: default; }
+.qa-ok.done { background: var(--ok); opacity: 1; }
+.qa-above { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); }
+.qa-above .error { margin: 0 0 6px; padding: 8px 18px; border-radius: 18px; background: rgb(7 7 10 / 0.78); }
+.qa-info { display: flex; align-items: center; min-height: 44px; padding-left: 18px; border-radius: 22px; background: rgb(7 7 10 / 0.78); font-size: var(--fs-small); }
+.qa-info > span { flex: 1; min-width: 0; }
+.qa-info button, .qa-toast button { min-width: 60px; min-height: 44px; border: 0; background: none; font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.qa-cats { position: absolute; left: 0; right: 0; top: calc(100% + 8px); display: flex; justify-content: space-between; border-radius: 18px; background: rgb(7 7 10 / 0.78); }
+.qa-cats button { width: 48px; height: 52px; padding: 0; border: 0; border-radius: 16px; background: none; color: var(--text-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--fs-micro); cursor: pointer; }
+.qa-cats button[aria-pressed='true'] { background: rgb(255 255 255 / 0.16); color: var(--text-1); font-weight: 600; }
+.qa-toast {
+  position: fixed; z-index: 28; left: max(16px, calc((100vw - 560px) / 2 + 16px)); bottom: calc(var(--safe-b) + var(--tabbar-h) + 28px);
+  max-width: calc(100vw - 104px); min-height: 48px; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 16px;
+  border-radius: 24px; background: rgb(22 22 28 / 0.9); font-size: 14px; animation: qa-fade 0.2s ease;
+}
+@keyframes qa-fade { from { opacity: 0; } }
+.qa-spin { animation: qa-spin 0.8s linear infinite; }
+@keyframes qa-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-transparency: reduce) { .qa-surface { background: #1c1c22; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
 /* ---------- 下方分頁列 ---------- */
 .tabbar {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 10px); z-index: 20;

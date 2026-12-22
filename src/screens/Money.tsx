@@ -7,6 +7,7 @@ import { defaultRate, EXPENSE_CATEGORIES, expenseRow, myShare } from '../lib/led
 import { balances, centsToWhole, settle } from '../lib/settle'
 import type { Expense } from '../lib/types'
 import { blank, Footer, useSave } from './forms'
+import { QuickAdd, type ExpensePrefill } from './QuickAdd'
 import type { Ctx } from './TripApp'
 
 type View = 'shared' | 'mine'
@@ -16,6 +17,9 @@ export function Money({ ctx }: { ctx: Ctx }) {
   const base = b.trip.base_currency
   const [view, setView] = useState<View>(() => (sessionStorage.getItem('money-view') as View) || 'shared')
   const [editing, setEditing] = useState<Expense | 'new' | null>(null)
+  // 快速記帳按「更多」時帶過來的內容；從完整表單存好後 quickKey 加一，讓膠囊裡的金額歸零
+  const [prefill, setPrefill] = useState<ExpensePrefill | null>(null)
+  const [quickKey, setQuickKey] = useState(0)
   const choose = (v: View) => { sessionStorage.setItem('money-view', v); setView(v) }
 
   const nick = (id: string) => b.members.find((m) => m.user_id === id)?.nickname ?? '已離開的旅伴'
@@ -45,13 +49,12 @@ export function Money({ ctx }: { ctx: Ctx }) {
   }, [list])
 
   return (
-    <main className="page">
+    <main className="page has-fab">
       <div className="page-head">
         <div>
           <div className="eyebrow">{b.trip.title}</div>
           <h1 className="title">記帳</h1>
         </div>
-        <button className="icon-btn" onClick={() => setEditing('new')} aria-label="記一筆" disabled={ctx.readOnly}><IconPlus size={20} /></button>
       </div>
 
       <Seg<View> label="大家的分帳或我自己的" refract value={view} onChange={choose}
@@ -119,29 +122,36 @@ export function Money({ ctx }: { ctx: Ctx }) {
         ))
       )}
 
-      {editing && <ExpenseForm ctx={ctx} expense={editing === 'new' ? undefined : editing} personalDefault={view === 'mine'} onClose={() => setEditing(null)} />}
+      <QuickAdd key={quickKey} ctx={ctx} personal={view === 'mine'} onMore={(p) => { setPrefill(p); setEditing('new') }} />
+
+      {editing && (
+        <ExpenseForm ctx={ctx} expense={editing === 'new' ? undefined : editing} personalDefault={view === 'mine'} prefill={prefill}
+          onSaved={() => { if (prefill) setQuickKey((k) => k + 1) }} onClose={() => { setEditing(null); setPrefill(null) }} />
+      )}
     </main>
   )
 }
 
-function ExpenseForm({ ctx, expense: e, personalDefault, onClose }: { ctx: Ctx; expense?: Expense; personalDefault: boolean; onClose: () => void }) {
+function ExpenseForm({ ctx, expense: e, personalDefault, prefill, onSaved, onClose }: {
+  ctx: Ctx; expense?: Expense; personalDefault: boolean; prefill: ExpensePrefill | null; onSaved: () => void; onClose: () => void
+}) {
   const { b, me } = ctx
   const t = b.trip
   const days = tripDays(t.start_date, t.end_date)
   const memberIds = b.members.map((m) => m.user_id)
   const [f, setF] = useState(() => ({
     personal: e ? e.owner_id != null : personalDefault,
-    amount: e?.amount.toString() ?? '',
-    currency: e?.currency ?? 'JPY',
-    rate: (e?.rate ?? defaultRate(t, 'JPY'))?.toString() ?? '',
+    amount: e?.amount.toString() ?? prefill?.amount ?? '',
+    currency: e?.currency ?? prefill?.currency ?? 'JPY',
+    rate: (e?.rate ?? defaultRate(t, prefill?.currency ?? 'JPY'))?.toString() ?? '',
     paidBy: e?.paid_by ?? me,
     splitWith: e?.split_with ?? memberIds,
-    category: e?.category ?? '餐飲',
+    category: e?.category ?? prefill?.category ?? '餐飲',
     spentOn: e ? e.spent_on ?? '' : days.includes(ctx.today) ? ctx.today : '',
     note: e?.note ?? '',
   }))
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }))
-  const { busy, err, setErr, save, remove } = useSave(ctx, 'expenses', e?.id, onClose)
+  const { busy, err, setErr, save, remove } = useSave(ctx, 'expenses', e?.id, () => { onSaved(); onClose() })
   const isBase = f.currency === t.base_currency
 
   function changeCurrency(c: string) {

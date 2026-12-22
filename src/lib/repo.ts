@@ -56,6 +56,7 @@ export function isNetworkFailure(message: string): boolean {
 export function friendlyError(message: string): string {
   if (isNetworkFailure(message)) return '連不上網路，請稍後再試'
   if (/row-level security|permission denied/i.test(message)) return '沒有權限做這件事（你可能不是這趟旅程的成員）'
+  if (/duplicate key/i.test(message)) return '這筆可能已經存好了，重新整理看看清單'
   if (/violates check constraint/i.test(message)) return '有欄位的格式不對，請檢查後再存'
   if (/JWT|session/i.test(message)) return '登入已過期，請重新登入'
   return message
