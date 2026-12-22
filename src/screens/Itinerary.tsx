@@ -7,6 +7,7 @@ import { ExtLink } from '../components/ui'
 import { addDays, shortTime, stopsOfDay, tripDays } from '../lib/dates'
 import { CATEGORY_LABEL, dayLabel, duration, money } from '../lib/format'
 import { dayRouteUrls, directionsUrl, placeUrl, TRANSPORT_LABEL } from '../lib/maps'
+import { photoFor, photoUrl, STAY_PHOTO, type StopPhoto } from '../lib/photos'
 import { stayForNight } from '../lib/stays'
 import type { Locatable, Stop, TransportMode } from '../lib/types'
 import { StopForm } from './forms'
@@ -55,6 +56,14 @@ export function Itinerary({ ctx }: { ctx: Ctx }) {
   const routePoints: Locatable[] = [...(morning ? [morning] : []), ...stops, ...(tonight && stops.length ? [tonight] : [])]
   const legModes = stops.slice(morning ? 0 : 1).map((s) => s.transport_mode)
   const routes = stops.length ? dayRouteUrls(routePoints, legModes.length > 0 && legModes.every((m) => m === 'walk')) : []
+
+  // 這天用到的照片（同一張只列一次），列在最下面標示作者
+  const credits = new Map<string, { label: string; photo: StopPhoto }>()
+  for (const s of stops) {
+    const photo = photoFor(s.name, s.category)
+    if (photo && !credits.has(photo.file)) credits.set(photo.file, { label: photo === STAY_PHOTO ? '住宿（示意）' : s.name, photo })
+  }
+  if (tonight && !credits.has(STAY_PHOTO.file)) credits.set(STAY_PHOTO.file, { label: '住宿（示意）', photo: STAY_PHOTO })
 
   /** 和上一個或下一個交換位置；順便把 position 整理成 0、1、2… */
   async function move(i: number, delta: -1 | 1) {
@@ -124,6 +133,8 @@ export function Itinerary({ ctx }: { ctx: Ctx }) {
 
         {stops.map((s, i) => {
           const prev: Locatable | null = i > 0 ? stops[i - 1] : morning
+          const photo = photoFor(s.name, s.category)
+          const note = s.note && <div className="small faint stop-note">{s.note}</div>
           return (
             <div key={s.id}>
               <Leg stop={s} from={prev} />
@@ -132,14 +143,15 @@ export function Itinerary({ ctx }: { ctx: Ctx }) {
                   <div className="stop-num">{i + 1}</div>
                   {i < stops.length - 1 && <div className="stop-line" />}
                 </div>
-                <div className="stop-card glass">
+                <div className={photo ? 'stop-card has-photo glass' : 'stop-card glass'}>
+                  {photo && <Thumb photo={photo} />}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     {s.arrive_time && <div className="stop-time">{shortTime(s.arrive_time)}</div>}
                     <div className="stop-name">{s.name}</div>
                     <div className="stop-meta">
                       {[s.category && CATEGORY_LABEL[s.category], s.stay_minutes != null && `停留 ${duration(s.stay_minutes)}`].filter(Boolean).join(' · ')}
                     </div>
-                    {s.note && <div className="small faint" style={{ marginTop: 4, overflowWrap: 'anywhere' }}>{s.note}</div>}
+                    {!photo && note}
                   </div>
                   {sorting ? (
                     <div className="stack" style={{ gap: 6 }}>
@@ -152,6 +164,7 @@ export function Itinerary({ ctx }: { ctx: Ctx }) {
                       <button className="icon-btn sm" onClick={() => setEditing(s)} aria-label={`編輯 ${s.name}`}><IconPencil size={16} /></button>
                     </div>
                   )}
+                  {photo && note}
                 </div>
               </div>
             </div>
@@ -172,7 +185,8 @@ export function Itinerary({ ctx }: { ctx: Ctx }) {
             )}
             <div className="stop">
               <div className="stop-rail"><div className="stop-num" style={{ background: 'var(--accent-soft)', color: 'var(--text-1)' }}><IconBed size={14} /></div></div>
-              <div className="stop-card glass">
+              <div className="stop-card has-photo glass">
+                <Thumb photo={STAY_PHOTO} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="small muted">今晚住</div>
                   <div className="stop-name">{tonight.name}</div>
@@ -183,6 +197,15 @@ export function Itinerary({ ctx }: { ctx: Ctx }) {
           </>
         )}
       </div>
+
+      {credits.size > 0 && (
+        <details className="photo-credits">
+          <summary>照片來源</summary>
+          {[...credits.values()].map(({ label, photo }) => (
+            <div key={photo.file}>{label}：<ExtLink href={photo.source} label={`${label} 照片的原始頁面`}>{photo.by}</ExtLink>，{photo.license}（已裁切）</div>
+          ))}
+        </details>
+      )}
 
       {stops.length === 0 && (
         <section className="card glass empty" style={{ marginTop: 12 }}>
@@ -205,6 +228,10 @@ export function Itinerary({ ctx }: { ctx: Ctx }) {
       )}
     </main>
   )
+}
+
+function Thumb({ photo }: { photo: StopPhoto }) {
+  return <img className="stop-photo" src={photoUrl(photo)} alt="" width={76} height={76} loading="lazy" decoding="async" />
 }
 
 /** 兩站之間：怎麼過來、幾分鐘、多少錢、路線連結 */

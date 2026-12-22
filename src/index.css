@@ -220,6 +220,14 @@ button.chip[aria-pressed='true'] { background: var(--accent); color: var(--on-ac
 .stop-time { font-size: var(--fs-small); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .stop-name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .stop-meta { font-size: var(--fs-small); color: var(--text-2); }
+.stop-note { margin-top: 4px; overflow-wrap: anywhere; }
+/* 有代表照的小卡：照片＋標題＋按鈕一排，備註放到下面整行，文字才不會被擠窄 */
+.stop-card.has-photo { flex-wrap: wrap; padding: 12px; }
+.stop-card.has-photo .stop-note { flex: 0 0 100%; margin-top: 0; }
+.stop-photo { width: 76px; height: 76px; flex: none; object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14); background: rgb(255 255 255 / 0.06); }
+.photo-credits { margin-top: 16px; color: var(--text-3); font-size: var(--fs-micro); line-height: 1.7; }
+.photo-credits summary { cursor: pointer; }
+.photo-credits a { color: inherit; text-decoration: underline; }
 .leg { display: flex; gap: 10px; }
 .leg .stop-rail::before { content: ''; flex: 1; width: 2px; background: rgb(255 255 255 / 0.12); }
 .leg-body { flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 2px 8px 4px; font-size: var(--fs-small); color: var(--text-2); min-width: 0; }
