@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { directionsUrl, mapQuery, placeUrl, travelMode } from './maps'
+import { dayRouteUrls, directionsUrl, mapQuery, placeUrl, travelMode } from './maps'
 
 const usj = { name: '日本環球影城', address: '大阪市此花區' }
 const nara = { name: '奈良公園', lat: 34.685, lng: 135.843 }
@@ -48,5 +48,45 @@ describe('travelMode', () => {
     expect(travelMode('subway')).toBe('transit')
     expect(travelMode('bus')).toBe('transit')
     expect(travelMode('ferry')).toBe('transit')
+  })
+})
+
+describe('dayRouteUrls', () => {
+  const pts = (n: number) => Array.from({ length: n }, (_, i) => ({ name: 'P' + i }))
+  it('少於兩站沒有路線', () => {
+    expect(dayRouteUrls([])).toEqual([])
+    expect(dayRouteUrls(pts(1))).toEqual([])
+  })
+  it('兩站：只有起點終點，沒有中途點', () => {
+    const [c] = dayRouteUrls(pts(2))
+    expect(c.from).toBe(0)
+    expect(c.to).toBe(1)
+    expect(c.url).toBe('https://www.google.com/maps/dir/?api=1&origin=P0&destination=P1')
+  })
+  it('五站剛好一段，中間三站用 %7C 分隔', () => {
+    const r = dayRouteUrls(pts(5))
+    expect(r).toHaveLength(1)
+    expect(r[0].url).toContain('&waypoints=P1%7CP2%7CP3')
+    expect(r[0].url).toContain('&destination=P4')
+  })
+  it('超過五站切段，前一段終點是下一段起點', () => {
+    const r = dayRouteUrls(pts(9))
+    expect(r.map((c) => [c.from, c.to])).toEqual([[0, 4], [4, 8]])
+    expect(r[1].url).toContain('origin=P4&')
+    const r2 = dayRouteUrls(pts(6))
+    expect(r2.map((c) => [c.from, c.to])).toEqual([[0, 4], [4, 5]])
+    expect(r2[1].url).not.toContain('waypoints')
+  })
+  it('連續重複的點只留一個（最後一站就是今晚的飯店）', () => {
+    const hotel = { name: '飯店' }
+    const [c] = dayRouteUrls([hotel, { name: 'A' }, hotel, hotel])
+    expect(c.url).toBe('https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent('飯店') + '&destination=' + encodeURIComponent('飯店') + '&waypoints=A')
+  })
+  it('有座標用座標；全程步行才帶 walking', () => {
+    const [c] = dayRouteUrls([nara, usj, nara], true)
+    expect(c.url).toContain('origin=34.685%2C135.843')
+    expect(c.url).toContain('waypoints=' + encodeURIComponent('日本環球影城 大阪市此花區'))
+    expect(c.url).toContain('travelmode=walking')
+    expect(dayRouteUrls(pts(3))[0].url).not.toContain('travelmode')
   })
 })

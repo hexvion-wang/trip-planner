@@ -10,6 +10,9 @@ type Kind = ChecklistItem['kind']
 /** 常用的個人行李（只加進自己的清單） */
 export const STARTER_PACKING = ['護照', '手機充電器、行動電源', '網卡或 eSIM', '日圓現金', '信用卡', '交通 IC 卡（ICOCA 等）', '換洗衣物', '常備藥', '盥洗用品', '購物袋']
 
+/** 常用的行前待辦（加進「大家的」，每項可以再指定誰負責） */
+export const STARTER_TODOS = ['訂機票', '訂住宿', '買 USJ 門票和快速通關', '每個人登錄 Visit Japan Web', '買網卡或 eSIM', '換日圓', '保旅遊平安險、不便險', '確認護照效期']
+
 export function Prep({ ctx }: { ctx: Ctx }) {
   const { b, me } = ctx
   const [kind, setKind] = useState<Kind>(() => (sessionStorage.getItem('prep-kind') as Kind) || 'packing')
@@ -45,6 +48,13 @@ export function Prep({ ctx }: { ctx: Ctx }) {
     const have = new Set(mine.map((i) => i.title))
     const start = nextPos()
     const rows = STARTER_PACKING.filter((t) => !have.has(t)).map((t, i) => ({ trip_id: b.trip.id, kind: 'packing', title: t, owner_id: me, done: false, position: start + i }))
+    void run(() => ctx.repo.insert('checklist_items', rows))
+  }
+
+  function addStarterTodos() {
+    const have = new Set(shared.map((i) => i.title))
+    const start = nextPos()
+    const rows = STARTER_TODOS.filter((t) => !have.has(t)).map((t, i) => ({ trip_id: b.trip.id, kind: 'todo', title: t, owner_id: null, done: false, position: start + i }))
     void run(() => ctx.repo.insert('checklist_items', rows))
   }
 
@@ -93,6 +103,10 @@ export function Prep({ ctx }: { ctx: Ctx }) {
 
       {kind === 'packing' && mine.length === 0 && (
         <button className="btn" style={{ marginTop: 10 }} onClick={addStarter} disabled={ctx.readOnly}><IconPlus size={16} />加入常用行李（只有我看得到）</button>
+      )}
+
+      {kind === 'todo' && shared.length === 0 && (
+        <button className="btn" style={{ marginTop: 10 }} onClick={addStarterTodos} disabled={ctx.readOnly}><IconPlus size={16} />加入常用待辦（大家看得到）</button>
       )}
 
       {editing && <ItemForm ctx={ctx} item={editing} onClose={() => setEditing(null)} />}

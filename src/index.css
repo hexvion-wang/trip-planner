@@ -267,3 +267,18 @@ button.chip[aria-pressed='true'] { background: var(--accent); color: var(--on-ac
 /* ---------- 登入、設定畫面 ---------- */
 .center-page { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
 .center-card { width: min(420px, 100%); border-radius: 28px; padding: 24px 20px; }
+
+/* 行程頁：整天路線 */
+.day-route { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -4px 2px 14px; color: var(--text-2); }
+
+/* 攻略頁：出入境與交通指南 */
+.guide-sec summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.guide-sec summary::-webkit-details-marker { display: none; }
+.guide-sec .guide-chev { flex: none; color: var(--text-3); transition: transform 0.2s; }
+.guide-sec[open] .guide-chev { transform: rotate(180deg); }
+.guide-steps { margin: 14px 0 0; padding-left: 1.4em; display: grid; gap: 8px; line-height: 1.55; }
+.guide-steps li::marker { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.guide-tips { list-style: none; margin: 14px 0 0; padding: 10px 12px; display: grid; gap: 6px; border-radius: 12px; background: rgb(255 255 255 / 0.05); font-size: var(--fs-small); color: var(--text-2); line-height: 1.5; }
+.guide-tips li { display: flex; gap: 8px; }
+.guide-tips svg { flex: none; margin-top: 2px; color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .guide-sec .guide-chev { transition: none; } }

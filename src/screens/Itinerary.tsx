@@ -6,7 +6,7 @@ import {
 import { ExtLink } from '../components/ui'
 import { addDays, shortTime, stopsOfDay, tripDays } from '../lib/dates'
 import { CATEGORY_LABEL, dayLabel, duration, money } from '../lib/format'
-import { directionsUrl, placeUrl, TRANSPORT_LABEL } from '../lib/maps'
+import { dayRouteUrls, directionsUrl, placeUrl, TRANSPORT_LABEL } from '../lib/maps'
 import { stayForNight } from '../lib/stays'
 import type { Locatable, Stop, TransportMode } from '../lib/types'
 import { StopForm } from './forms'
@@ -51,6 +51,10 @@ export function Itinerary({ ctx }: { ctx: Ctx }) {
   // 早上從哪裡出發：前一晚住的地方
   const morning = stayForNight(b.stays, addDays(day, -1))
   const tonight = stayForNight(b.stays, day)
+  // 整天路線：早上的住宿 → 各站 → 今晚的住宿；每段都記成步行才用步行模式
+  const routePoints: Locatable[] = [...(morning ? [morning] : []), ...stops, ...(tonight && stops.length ? [tonight] : [])]
+  const legModes = stops.slice(morning ? 0 : 1).map((s) => s.transport_mode)
+  const routes = stops.length ? dayRouteUrls(routePoints, legModes.length > 0 && legModes.every((m) => m === 'walk')) : []
 
   /** 和上一個或下一個交換位置；順便把 position 整理成 0、1、2… */
   async function move(i: number, delta: -1 | 1) {
@@ -92,6 +96,18 @@ export function Itinerary({ ctx }: { ctx: Ctx }) {
         ))}
       </div>
 
+      {routes.length > 0 && !sorting && (
+        <div className="day-route">
+          <IconRoute size={16} />
+          <span className="small">{routes.length === 1 ? '整天路線' : '整天路線（分段）'}</span>
+          {routes.map((r, i) => (
+            <ExtLink key={r.from} href={r.url} className="btn btn-sm"
+              label={routes.length === 1 ? '在 Google 地圖看這天的整條路線' : `在 Google 地圖看這天路線的第 ${i + 1} 段`}>
+              {routes.length === 1 ? '在地圖上看' : `第 ${i + 1} 段`}
+            </ExtLink>
+          ))}
+        </div>
+      )}
       {err && <p className="error" role="alert">{err}</p>}
       {outOfOrder && !sorting && <p className="warn-text" style={{ marginTop: 0 }}>這天的抵達時間沒有照順序，要不要用右上角的排序按鈕調整？</p>}
       {sorting && <p className="banner demo">用上下箭頭換順序。交通方式記在「怎麼到這一站」，會跟著那一站移動，換完記得檢查每段交通。</p>}

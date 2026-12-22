@@ -46,6 +46,37 @@ export function directionsUrl(from: Locatable | null, to: Locatable, mode?: Tran
   return `${BASE}/dir/?${params.join('&')}`
 }
 
+/** 一段「整天路線」：from、to 是 points 裡的索引（含頭尾） */
+export interface RouteChunk { from: number; to: number; url: string }
+
+/**
+ * 整天路線：把一天的各站串成 Google 地圖的多點路線。
+ * Google 文件：手機瀏覽器最多 3 個中途點，其他最多 9 個；為了在哪裡打開都一樣，一段最多 3 個中途點（5 站），
+ * 超過就切成好幾段，前一段的終點是下一段的起點。
+ * 多點路線不支援大眾運輸，所以只有全程步行時帶 walking，其他交給 Google 自己選，這只是用來看順序和距離。
+ */
+export function dayRouteUrls(input: Locatable[], allWalk = false, maxWaypoints = 3): RouteChunk[] {
+  // 連續兩個點一樣（例如最後一站就是今晚的飯店）只留一個
+  const points = input.filter((p, i) => i === 0 || mapQuery(p) !== mapQuery(input[i - 1]))
+  const size = maxWaypoints + 2
+  const chunks: RouteChunk[] = []
+  if (points.length < 2) return chunks
+  for (let start = 0; start < points.length - 1; start += size - 1) {
+    const end = Math.min(start + size - 1, points.length - 1)
+    const seg = points.slice(start, end + 1)
+    const params = [
+      'api=1',
+      `origin=${encodeURIComponent(mapQuery(seg[0]))}`,
+      `destination=${encodeURIComponent(mapQuery(seg[seg.length - 1]))}`,
+    ]
+    const mids = seg.slice(1, -1)
+    if (mids.length) params.push(`waypoints=${mids.map((p) => encodeURIComponent(mapQuery(p))).join('%7C')}`)
+    if (allWalk) params.push('travelmode=walking')
+    chunks.push({ from: start, to: end, url: `${BASE}/dir/?${params.join('&')}` })
+  }
+  return chunks
+}
+
 export const TRANSPORT_LABEL: Record<TransportMode, string> = {
   walk: '步行',
   train: '電車',

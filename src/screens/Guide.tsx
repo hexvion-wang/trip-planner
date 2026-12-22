@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { IconCalendarPlus, IconExternalLink, IconMapPin, IconPencil, IconPlus, IconStar, IconStarFilled } from '@tabler/icons-react'
-import { ExtLink, Field, Sheet } from '../components/ui'
+import { IconBulb, IconCalendarPlus, IconChevronDown, IconExternalLink, IconMapPin, IconPencil, IconPlus, IconStar, IconStarFilled } from '@tabler/icons-react'
+import { ExtLink, Field, Seg, Sheet } from '../components/ui'
+import { GUIDE_UPDATED, JAPAN_GUIDE } from '../lib/guides'
 import { tripDays } from '../lib/dates'
 import { dayLabel, parseCoords } from '../lib/format'
 import { placeUrl } from '../lib/maps'
@@ -15,8 +16,12 @@ const CATS: { id: PlaceFilter['category']; label: string }[] = [
   { id: 'transport', label: '交通' }, { id: 'other', label: '其他' }, { id: 'fav', label: '收藏' },
 ]
 
+type View = 'places' | 'howto'
+
 export function Guide({ ctx }: { ctx: Ctx }) {
   const { b } = ctx
+  const [view, setView] = useState<View>(() => (sessionStorage.getItem('guide-view') === 'howto' ? 'howto' : 'places'))
+  const chooseView = (v: View) => { sessionStorage.setItem('guide-view', v); setView(v) }
   const [f, setF] = useState<PlaceFilter>({ category: 'all', region: null, query: '' })
   const [editing, setEditing] = useState<Place | 'new' | null>(null)
   const [scheduling, setScheduling] = useState<Place | null>(null)
@@ -42,8 +47,14 @@ export function Guide({ ctx }: { ctx: Ctx }) {
           <div className="eyebrow">{b.trip.title}</div>
           <h1 className="title">攻略</h1>
         </div>
-        <button className="icon-btn" onClick={() => setEditing('new')} aria-label="新增地點" disabled={ctx.readOnly}><IconPlus size={20} /></button>
+        {view === 'places' && <button className="icon-btn" onClick={() => setEditing('new')} aria-label="新增地點" disabled={ctx.readOnly}><IconPlus size={20} /></button>}
       </div>
+
+      <div style={{ marginBottom: 12 }}>
+        <Seg<View> label="地點或指南" value={view} onChange={chooseView} options={[{ id: 'places', label: '地點' }, { id: 'howto', label: '出入境與交通' }]} />
+      </div>
+
+      {view === 'howto' ? <HowTo /> : <>
 
       <div className="seg glass glass-refract" role="group" aria-label="分類">
         {CATS.map((c) => <button key={c.id} aria-pressed={f.category === c.id} onClick={() => setF({ ...f, category: c.id })}>{c.label}</button>)}
@@ -109,9 +120,42 @@ export function Guide({ ctx }: { ctx: Ctx }) {
         </section>
       )}
 
+      </>}
+
       {editing && <PlaceForm ctx={ctx} place={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
       {scheduling && <ScheduleSheet ctx={ctx} place={scheduling} onClose={() => setScheduling(null)} />}
     </main>
+  )
+}
+
+/** 出入境、交通、退稅的步驟（固定內容，不存資料庫） */
+function HowTo() {
+  return (
+    <div className="stack">
+      <p className="small muted" style={{ margin: '0 4px' }}>整理於 {GUIDE_UPDATED}。規定和票價常常變，出發前請再看一次官網。</p>
+      {JAPAN_GUIDE.map((g) => (
+        <details key={g.id} className="card glass guide-sec">
+          <summary>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="stop-name">{g.title}</div>
+              <div className="small muted">{g.lead}</div>
+            </div>
+            <IconChevronDown size={18} className="guide-chev" aria-hidden />
+          </summary>
+          <ol className="guide-steps">{g.steps.map((t, i) => <li key={i}>{t}</li>)}</ol>
+          {g.tips && (
+            <ul className="guide-tips">
+              {g.tips.map((t, i) => <li key={i}><IconBulb size={15} aria-hidden />{t}</li>)}
+            </ul>
+          )}
+          {g.links && (
+            <div className="row" style={{ marginTop: 12, flexWrap: 'wrap' }}>
+              {g.links.map((l) => <ExtLink key={l.url} href={l.url} className="btn btn-sm"><IconExternalLink size={15} />{l.label}</ExtLink>)}
+            </div>
+          )}
+        </details>
+      ))}
+    </div>
   )
 }
 
