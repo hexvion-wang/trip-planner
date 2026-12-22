@@ -32,7 +32,7 @@ export function Home({ ctx }: { ctx: Ctx }) {
 
       <div className="stack">
         {phase.phase === 'before' && (
-          <section className="card glass row">
+          <section className="card glass hero-glow row">
             <div>
               <div className="eyebrow">距離出發</div>
               <div style={{ fontSize: 44, fontWeight: 800, lineHeight: 1.1 }} className="mono">{phase.daysLeft}<span style={{ fontSize: 18, fontWeight: 600 }}> 天</span></div>
@@ -75,7 +75,7 @@ function NextStop({ ctx, dayNumber }: { ctx: Ctx; dayNumber: number }) {
   const todays = stopsOfDay(ctx.b.stops, ctx.today)
   const next = nextStop(todays, ctx.now)
   return (
-    <section className="card glass">
+    <section className="card glass hero-glow">
       <div className="row" style={{ marginBottom: 10 }}>
         <span className="chip">Day {dayNumber} · {dayLabel(ctx.today)}</span>
         <div className="spacer" />

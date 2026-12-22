@@ -125,6 +125,21 @@ a { color: inherit; }
 .stat b { display: block; font-size: 17px; font-weight: 600; }
 .stat span { font-size: var(--fs-micro); color: var(--text-2); }
 
+/* 首頁最重要的那張卡（倒數／下一站）邊緣微微發光，右上角最亮。整站只用在這一張，多了就不突出 */
+.hero-glow {
+  position: relative;
+  border-color: rgb(255 255 255 / 0.136);
+  box-shadow: var(--glass-hi), 0 -6px 34px -8px rgb(150 178 255 / 0.22), 0 0 60px -14px rgb(120 150 235 / 0.18);
+}
+.hero-glow::before {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0.55;
+  background: radial-gradient(120% 130% at 78% 0%, #eef3ff 0%, rgb(158 184 255 / 0.9) 28%, rgb(130 155 230 / 0.25) 62%, transparent 85%);
+  /* 只留 1.5px 的邊，中間挖空 */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
 /* ---------- 按鈕 ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
