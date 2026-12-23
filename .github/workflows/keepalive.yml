@@ -1,6 +1,7 @@
 # Supabase 免費方案：專案 7 天沒有活動會被自動暫停。
 # 這個排程每 2 天對資料庫發出一次輕量查詢，讓專案保持活躍。
-# 用的是 repo Variables 裡的公開值；因為有 RLS，這個查詢讀不到任何資料（回傳空陣列）。
+# 用的是 repo Variables 裡的公開值，沒有登入，所以資料表一定不給讀。
+# 資料庫回「42501 沒有權限」＝資料庫醒著，而且權限有守住，這才是正常結果；其他回應都算失敗。
 name: Keep Supabase awake
 
 on:
@@ -20,14 +21,21 @@ jobs:
           SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           SUPABASE_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
-          base=$(printf '%s' "$SUPABASE_URL" | grep -oE '^https://[a-z0-9-]+\.supabase\.co')
+          base=$(printf '%s' "$SUPABASE_URL" | grep -oE '^https://[a-z0-9-]+\.supabase\.co' || true)
           if [ -z "$base" ] || [ -z "$SUPABASE_KEY" ]; then
             echo "::error::缺少 VITE_SUPABASE_URL 或 VITE_SUPABASE_ANON_KEY"
             exit 1
           fi
-          code=$(curl -sS -o /dev/null -w '%{http_code}' "$base/rest/v1/trips?select=id&limit=1" -H "apikey: $SUPABASE_KEY")
+          res=$(curl -sS --retry 3 --max-time 30 -w '\n%{http_code}' "$base/rest/v1/trips?select=id&limit=1" -H "apikey: $SUPABASE_KEY") || true
+          code=${res##*$'\n'}
+          body=${res%$'\n'*}
           echo "HTTP $code"
-          if [ "$code" != "200" ]; then
-            echo "::error::Supabase 回應 $code（專案可能已被暫停，請到 Supabase 後台恢復）"
+          if printf '%s' "$body" | grep -q '"code":"42501"'; then
+            echo "資料庫有回應，而且沒登入的人讀不到資料，正常"
+          elif [ "$code" = "200" ]; then
+            echo "::error::沒登入也能查 trips 資料表，請檢查資料表權限"
+            exit 1
+          else
+            echo "::error::Supabase 回應 $code，不是預期的 42501（可能是專案被暫停、金鑰失效或連線問題，請到 Supabase 後台確認）"
             exit 1
           fi
