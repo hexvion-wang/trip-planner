@@ -5,10 +5,14 @@ export interface StopPhoto {
   by: string
   license: string
   source: string
+  /** 不是那家店本身，只是同類的示意照；照片來源會標「示意」 */
+  sample?: boolean
 }
 
 const commons = (file: string, by: string, license: string, page: string): StopPhoto =>
   ({ file, by, license, source: `https://commons.wikimedia.org/wiki/File:${page}` })
+
+const sample = (p: StopPhoto): StopPhoto => ({ ...p, sample: true })
 
 const PHOTOS: Record<string, StopPhoto> = {
   '関西国際空港': commons('kix.webp', 'Wpcpey', 'CC BY 3.0', 'Kansai_International_Airport_Terminal_1_Interior1_2014.jpg'),
@@ -30,10 +34,28 @@ const PHOTOS: Record<string, StopPhoto> = {
   春日大社: commons('kasuga-taisha.webp', 'Tetiana Stepanets', 'CC BY-SA 4.0', 'Hanging_bronze_lanterns_at_Kasuga-taisha_-_July_2025.jpg'),
   東向商店街: commons('higashimuki.webp', 'Cun Cun', 'CC BY-SA 4.0', 'Higashimuki-Nara-June_2019.jpg'),
   '東大寺 二月堂': commons('nigatsudo.webp', 'Kansaikiwi', 'CC BY-SA 3.0', 'Omizutori.jpg'),
+  中谷堂: commons('nakatanido.webp', 'marufish', 'CC BY-SA 2.0', 'Sanjodori_Nakatanido.jpg'),
+  '天極堂 奈良本店': commons('kuzukiri.webp', 'hirotomo', 'CC BY-SA 2.0', 'Kudzu-kiri_by_hirotomo_in_Nara.jpg'),
+  '志津香 公園店': sample(commons('kamameshi.webp', '妖精書士', 'CC0', 'Gomoku_kamameshi_(Kamameshi-Haru).jpg')),
+  春日荷茶屋: sample(commons('kayu.webp', 'KarlDubost', 'CC BY-SA 3.0', 'Nanakusa_kayu.jpg')),
+  'ROKUMEI COFFEE CO. NARA': sample(commons('croissant.webp', 'Shixart1985', 'CC BY 2.0', 'Coffee,_croissants,_and_jam_on_a_plate_with_cookies_on_a_table_during_breakfast_time_in_a_cozy_setting.jpg')),
+  'aka tombo coffee': sample(commons('flat-white.webp', 'Finbar Concaig', 'CC BY-SA 4.0', 'Flatwhite_(cropped).jpg')),
+  '北極星 心斎橋本店': commons('hokkyokusei.webp', 'POHAN', 'CC BY 2.0', 'Chicken_omurice_lunch_set_by_POHAN_in_Osaka.jpg'),
+  '大鳥大社': commons('otori-taisha.webp', 'Iflwlou', 'CC BY-SA 4.0', 'Ōtori_taisha_(2024)_03.jpg'),
+  '伏見稻荷大社': commons('fushimi-inari.webp', 'Luka Peternel', 'CC BY-SA 4.0', 'Fushimi-Inari-Shrine-Senbon-Torii-2018-Luka-Peternel.jpg'),
+  '清水寺+週邊景點（+八阪神社）': commons('kiyomizu.webp', 'Oilstreet', 'CC BY 2.5', 'Kiyomizu-dera_in_Kyoto-r.jpg'),
+  '福太郎 本店': sample(commons('okonomiyaki.webp', 'Cheng-en Cheng', 'CC BY-SA 2.0', '2019-11-15_Okonomiyaki_at_Namba.jpg')),
+  '鮮魚 魚豊': sample(commons('unadon.webp', 'Toshihiro Gamo', 'CC BY 2.0', 'Eel_bowl,_bowl_of_eel_and_rice;_2013.jpg')),
+  'MooKEN': sample(commons('cream-puff.webp', 'Hykw-a4', 'CC BY-SA 3.0', 'Shu-cream.jpg')),
+  'GOKAGO': sample(commons('matcha-latte.webp', 'Irvan Ary Maulana', 'CC BY-SA 4.0', 'Matcha_tea_latte_with_rosetta_latte_art.jpg')),
+  '鶏Soba 座銀': sample(commons('paitan-ramen.webp', 'Totti', 'CC BY-SA 4.0', 'Santoka_ramen.jpg')),
+  'Ramen New York New York': sample(commons('shoyu-ramen.webp', 'Quercus acuta', 'CC BY-SA 4.0', 'Shoyu_Ramen（Tokyo_Ramen）_-_01.jpg')),
+  'ルイズ N.Y. ピザパーラー': sample(commons('pizza.webp', 'Lizard10979', 'CC BY 2.0', 'NewYorkSlices.jpg')),
+  'LiLo Coffee Roasters': sample(commons('latte-art.webp', 'Takeaway', 'CC BY-SA 3.0', 'Latte_at_Doppio_Ristretto_Chiang_Mai_01.jpg')),
 }
 
 /** 不是那個地點本身，只是同類的示意照 */
-const SUSHI = commons('sushi.webp', 'EverJean from Kyoto', 'CC BY 2.0', 'Conveyor_belt_sushi_by_EverJean_in_Kyoto.jpg')
+const SUSHI = sample(commons('sushi.webp', 'EverJean from Kyoto', 'CC BY 2.0', 'Conveyor_belt_sushi_by_EverJean_in_Kyoto.jpg'))
 /** 住宿一律用同一張示意照：這個檔案在公開 repo 裡，不要寫出實際住哪裡 */
 export const STAY_PHOTO = commons('room.webp', 'Christian Kloeppel', 'CC BY 2.0', 'Al_Bustan_Rotana_room.jpg')
 

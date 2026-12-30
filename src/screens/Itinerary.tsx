@@ -61,7 +61,7 @@ export function Itinerary({ ctx }: { ctx: Ctx }) {
   const credits = new Map<string, { label: string; photo: StopPhoto }>()
   for (const s of stops) {
     const photo = photoFor(s.name, s.category)
-    if (photo && !credits.has(photo.file)) credits.set(photo.file, { label: photo === STAY_PHOTO ? '住宿（示意）' : s.name, photo })
+    if (photo && !credits.has(photo.file)) credits.set(photo.file, { label: photo === STAY_PHOTO ? '住宿（示意）' : photo.sample ? `${s.name}（示意）` : s.name, photo })
   }
   if (tonight && !credits.has(STAY_PHOTO.file)) credits.set(STAY_PHOTO.file, { label: '住宿（示意）', photo: STAY_PHOTO })
 

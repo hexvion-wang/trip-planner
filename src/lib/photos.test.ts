@@ -12,6 +12,10 @@ describe('行程小卡的照片', () => {
     expect(photoFor('某某回転寿司')?.file).toBe('sushi.webp')
     expect(photoFor('任何住處', 'stay')).toBe(STAY_PHOTO)
   })
+  it('店家：有本店照片的不標示意，用同類餐點的要標', () => {
+    expect(photoFor('中谷堂')?.sample).toBeUndefined()
+    expect(photoFor('志津香 公園店')).toMatchObject({ file: 'kamameshi.webp', sample: true })
+  })
   it('程式裡寫的檔案都存在，也沒有多餘的檔案', () => {
     const used = [...new Set(source.match(/[a-z-]+\.webp/g))].sort()
     const files = Object.keys(import.meta.glob('/public/photos/*.webp')).map((p) => p.split('/').pop()).sort()
