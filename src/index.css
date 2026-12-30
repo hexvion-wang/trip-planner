@@ -194,8 +194,10 @@ button.chip[aria-pressed='true'] { background: var(--accent); color: var(--on-ac
 .group-title { font-size: var(--fs-small); color: var(--text-2); margin: 18px 4px 8px; display: flex; align-items: center; gap: 8px; }
 .check {
   flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / 0.35); background: transparent;
-  color: var(--on-accent); display: grid; place-items: center; cursor: pointer; padding: 0;
+  color: var(--on-accent); display: grid; place-items: center; cursor: pointer; padding: 0; position: relative;
 }
+/* 看起來 26px，手指可以按的範圍是 44px。從邊框（1.5px）內側算起，所以是 9 + 1.5 */
+.check::after { content: ''; position: absolute; inset: -10.5px; }
 .check[aria-pressed='true'] { background: var(--accent); border-color: transparent; }
 .check:disabled { opacity: 0.4; cursor: default; }
 .quick-add { display: flex; gap: 8px; }
