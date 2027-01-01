@@ -52,6 +52,9 @@ const PHOTOS: Record<string, StopPhoto> = {
   'Ramen New York New York': sample(commons('shoyu-ramen.webp', 'Quercus acuta', 'CC BY-SA 4.0', 'Shoyu_Ramen（Tokyo_Ramen）_-_01.jpg')),
   'ルイズ N.Y. ピザパーラー': sample(commons('pizza.webp', 'Lizard10979', 'CC BY 2.0', 'NewYorkSlices.jpg')),
   'LiLo Coffee Roasters': sample(commons('latte-art.webp', 'Takeaway', 'CC BY-SA 3.0', 'Latte_at_Doppio_Ristretto_Chiang_Mai_01.jpg')),
+  'カタパン屋 亀井商店': sample(commons('mugi-senbei.webp', 'くろふね', 'CC BY 4.0', '麦せんべい（太陽堂）20251230-P1077982.jpg')),
+  '貝だし麺きた田': sample(commons('clam-ramen.webp', 'Qwert1234', 'CC BY-SA 4.0', 'Freshwater_clam_Ramen.JPG')),
+  'GION GOZU 四条店': sample(commons('purin.webp', 'Clairenguyen23', 'CC BY-SA 4.0', 'Japanese_Caramel_Custard_Pudding,_Purin,_Flan.jpg')),
 }
 
 /** 不是那個地點本身，只是同類的示意照 */
